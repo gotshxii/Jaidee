@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#5c0b38" />
+  <title>I LOVE JAIDEE</title>
+
+  <!-- โหลด Three.js เวอร์ชัน 0.160.0 จาก CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --deep-pink: #260518;
+      --dark-pink: #620b3b;
+      --pink: #e72f83;
+      --hot-pink: #ff65a8;
+      --soft-pink: #ffb9d6;
+      --pale-pink: #ffe6f0;
+      --white-pink: #fff8fb;
+      --muted-pink: #d99ab9;
+      --line: rgba(255, 210, 230, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--white-pink);
+      background: var(--deep-pink);
+      font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    /* พื้นหลังของแต่ละหน้า ใช้ opacity เพื่อไม่ให้สีดรอปเป็นสีดำ */
+    .background-layers {
+      position: fixed;
+      inset: 0;
+      z-index: -10;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--deep-pink);
+    }
+
+    .background-layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+    }
+
+    .background-layer.active {
+      opacity: 1;
+    }
+
+    .background-home {
+      background:
+        radial-gradient(
+          circle at 15% 15%,
+          rgba(255, 92, 163, 0.4),
+          transparent 31%
+        ),
+        radial-gradient(
+          circle at 88% 25%,
+          rgba(184, 12, 100, 0.4),
+          transparent 34%
+        ),
+        linear-gradient(135deg, #260518 0%, #610b39 52%, #2c061e 100%);
+    }
+
+    .background-luv {
+      background:
+        radial-gradient(
+          circle at 17% 22%,
+          rgba(255, 192, 221, 0.46),
+          transparent 31%
+        ),
+        radial-gradient(
+          circle at 86% 30%,
+          rgba(228, 28, 132, 0.42),
+          transparent 35%
+        ),
+        linear-gradient(135deg, #4a092e 0%, #a5145e 53%, #3b071f 100%);
+    }
+
+    .background-confess {
+      background:
+        radial-gradient(
+          circle at 76% 18%,
+          rgba(255, 211, 228, 0.34),
+          transparent 30%
+        ),
+        radial-gradient(
+          circle at 15% 80%,
+          rgba(184, 13, 96, 0.45),
+          transparent 37%
+        ),
+        linear-gradient(135deg, #30071f 0%, #6f0b3e 50%, #1b0312 100%);
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -7;
+      pointer-events: none;
+      opacity: 0.2;
+      background-image:
+        linear-gradient(
+          rgba(255, 190, 218, 0.11) 1px,
+          transparent 1px
+        ),
+        linear-gradient(
+          90deg,
+          rgba(255, 190, 218, 0.11) 1px,
+          transparent 1px
+        );
+      background-size: 64px 64px;
+      mask-image: linear-gradient(to bottom, black, transparent 90%);
+    }
+
+    .pink-glow {
+      position: fixed;
+      top: -25vw;
+      left: 50%;
+      z-index: -6;
+      width: 75vw;
+      height: 75vw;
+      pointer-events: none;
+      transform: translateX(-50%);
+      background: radial-gradient(
+        circle,
+        rgba(255, 145, 197, 0.2),
+        transparent 66%
+      );
+      filter: blur(45px);
+    }
+
+    /* Canvas 3D */
+    #scene {
+      position: fixed;
+      inset: 0;
+      z-index: -5;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: min(1180px, calc(100% - 40px));
+      padding: 12px 14px 12px 20px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(67, 5, 37, 0.58);
+      box-shadow:
+        0 20px 70px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 220, 236, 0.13);
+      transform: translateX(-50%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--white-pink);
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 29px;
+      height: 29px;
+      place-items: center;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffe2ee, #e82f85);
+      box-shadow: 0 0 25px rgba(255, 117, 177, 0.8);
+    }
+
+    .brand-mark::after {
+      color: #780b45;
+      content: "♡";
+      font-size: 1.15rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      list-style: none;
+    }
+
+    .nav-link {
+      display: block;
+      padding: 9px 13px;
+      border-radius: 999px;
+      color: var(--muted-pink);
+      font-size: 0.8rem;
+      text-decoration: none;
+      transition:
+        color 180ms ease,
+        background 180ms ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: white;
+      background: rgba(255, 180, 214, 0.15);
+    }
+
+    .nav-cta {
+      color: #680936 !important;
+      background: linear-gradient(110deg, #ffe9f2, #ff84b8);
+      font-weight: 900;
+    }
+
+    /* Sections */
+    .section {
+      position: relative;
+      display: grid;
+      align-items: center;
+      min-height: 100vh;
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 150px 0 110px;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 25px;
+      padding: 9px 14px;
+      border: 1px solid rgba(255, 205, 226, 0.25);
+      border-radius: 999px;
+      color: var(--pale-pink);
+      background: rgba(255, 177, 211, 0.1);
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      backdrop-filter: blur(12px);
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffe3ee;
+      box-shadow: 0 0 16px #ffacd1;
+    }
+
+    h1 {
+      max-width: 900px;
+      font-size: clamp(3.8rem, 11vw, 9.5rem);
+      font-weight: 900;
+      letter-spacing: -0.09em;
+      line-height: 0.86;
+    }
+
+    .gradient-text {
+      display: block;
+      color: transparent;
+      background: linear-gradient(
+        105deg,
+        #fff8fb 8%,
+        #ffcae2 42%,
+        #ff5ba7 88%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .hero-description {
+      max-width: 520px;
+      margin-top: 30px;
+      color: var(--muted-pink);
+      font-size: clamp(1rem, 1.5vw, 1.16rem);
+      line-height: 1.8;
+    }
+
+    .hero-actions,
+    .luv-actions,
+    .form-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .luv-button,
+    .delete-button {
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 900;
+      transition:
+        transform 180ms ease,
+        box-shadow 180ms ease,
+        opacity 180ms ease;
+    }
+
+    .primary-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 20px;
+      border: 0;
+      color: #650936;
+      background: linear-gradient(110deg, #fff0f7, #ff91c1);
+      box-shadow:
+        0 8px 30px rgba(255, 75, 151, 0.35),
+        inset 0 1px 0 white;
+    }
+
+    .secondary-button,
+    .delete-button {
+      padding: 14px 22px;
+      border: 1px solid rgba(255, 187, 215, 0.35);
+      color: var(--pale-pink);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .primary-button:hover,
+    .secondary-button:hover,
+    .luv-button:hover:not(:disabled),
+    .delete-button:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(255, 75, 151, 0.4);
+    }
+
+    .button-arrow {
+      display: grid;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(92, 7, 48, 0.14);
+      font-size: 1.1rem;
+    }
+
+    .hint {
+      color: #d291b1;
+      font-size: 0.78rem;
+    }
+
+    /* Luv */
+    .luv-layout,
+    .confess-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      align-items: center;
+      gap: 70px;
+    }
+
+    .section-kicker {
+      margin-bottom: 12px;
+      color: var(--soft-pink);
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .section-heading h2 {
+      color: var(--white-pink);
+      font-size: clamp(2.5rem, 7vw, 6rem);
+      letter-spacing: -0.08em;
+      line-height: 0.92;
+    }
+
+    .section-heading p {
+      max-width: 530px;
+      margin-top: 18px;
+      color: var(--muted-pink);
+      line-height: 1.8;
+    }
+
+    .luv-card,
+    .confess-card {
+      border: 1px solid rgba(255, 210, 230, 0.25);
+      border-radius: 32px;
+      background: rgba(117, 8, 63, 0.4);
+      box-shadow:
+        0 30px 90px rgba(25, 0, 15, 0.42),
+        inset 0 1px 0 rgba(255, 235, 244, 0.15);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    .luv-card {
+      padding: 20px;
+      text-align: center;
+    }
+
+    .upload-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      width: 100%;
+      min-height: 270px;
+      padding: 25px;
+      border: 2px dashed rgba(255, 196, 221, 0.38);
+      border-radius: 25px;
+      color: var(--white-pink);
+      background: rgba(255, 149, 194, 0.08);
+      cursor: pointer;
+      text-align: center;
+      transition:
+        border-color 180ms ease,
+        background 180ms ease,
+        transform 180ms ease;
+    }
+
+    .upload-box:hover {
+      border-color: var(--soft-pink);
+      background: rgba(255, 149, 194, 0.16);
+      transform: translateY(-3px);
+    }
+
+    .upload-icon {
+      display: grid;
+      width: 62px;
+      height: 62px;
+      margin-bottom: 14px;
+      place-items: center;
+      border-radius: 50%;
+      color: #7b0b45;
+      background: linear-gradient(135deg, #ffe2ee, #ff83b7);
+      box-shadow: 0 0 32px rgba(255, 110, 171, 0.52);
+      font-size: 2rem;
+    }
+
+    .upload-box span:not(.upload-icon) {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .upload-box small,
+    .save-status {
+      color: var(--muted-pink);
+      font-size: 0.78rem;
+    }
+
+    .upload-box small {
+      margin-top: 8px;
+    }
+
+    .heart-frame {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 0.92;
+      overflow: hidden;
+      filter:
+        drop-shadow(0 18px 22px rgba(255, 37, 125, 0.36))
+        drop-shadow(0 0 22px rgba(255, 129, 188, 0.3));
+      animation: heartFloat 3.8s ease-in-out infinite;
+      clip-path: polygon(
+        50% 92%,
+        9% 44%,
+        8% 30%,
+        14% 17%,
+        27% 10%,
+        39% 13%,
+        50% 28%,
+        61% 13%,
+        73% 10%,
+        86% 17%,
+        92% 30%,
+        91% 44%
+      );
+    }
+
+    .heart-frame[hidden] {
+      display: none;
+    }
+
+    .heart-frame::after {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.3),
+        transparent 30%,
+        transparent 70%,
+        rgba(255, 56, 144, 0.22)
+      );
+      mix-blend-mode: screen;
+    }
+
+    .luv-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    @keyframes heartFloat {
+      0%,
+      100% {
+        transform: translateY(0) rotate(-1deg) scale(1);
+      }
+
+      50% {
+        transform: translateY(-13px) rotate(1deg) scale(1.035);
+      }
+    }
+
+    .luv-title {
+      margin-top: 24px;
+      color: var(--white-pink);
+      font-size: clamp(2.8rem, 11vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -0.09em;
+      line-height: 1;
+      text-shadow: 0 0 24px rgba(255, 111, 173, 0.45);
+    }
+
+    .luv-subtitle {
+      margin-top: 12px;
+      color: var(--muted-pink);
+    }
+
+    .luv-button {
+      padding: 14px 24px;
+      border: 0;
+      color: #650936;
+      background: linear-gradient(110deg, #fff0f7, #ff82b7);
+      box-shadow: 0 10px 30px rgba(255, 65, 143, 0.34);
+    }
+
+    .luv-button:disabled,
+    .delete-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .save-status {
+      min-height: 20px;
+      margin-top: 14px;
+    }
+
+    /* Confess */
+    .envelope-stage {
+      position: relative;
+      display: grid;
+      min-height: 390px;
+      place-items: center;
+    }
+
+    .envelope-glow {
+      position: absolute;
+      width: 290px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(255, 76, 158, 0.35);
+      filter: blur(45px);
+    }
+
+    .envelope {
+      position: relative;
+      z-index: 1;
+      width: min(390px, 85vw);
+      aspect-ratio: 1.45 / 1;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #ffb6d5, #e53a89);
+      box-shadow:
+        0 25px 55px rgba(28, 0, 16, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transform: rotate(-3deg);
+      transition: transform 450ms ease;
+    }
+
+    .envelope:hover {
+      transform: rotate(0deg) translateY(-8px);
+    }
+
+    .envelope::before,
+    .envelope::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+
+    .envelope::before {
+      clip-path: polygon(0 0, 50% 58%, 100% 0);
+      border-radius: 16px 16px 0 0;
+      background: linear-gradient(135deg, #ffd8e8, #f47eae);
+    }
+
+    .envelope::after {
+      clip-path: polygon(0 100%, 48% 47%, 100% 100%);
+      border-radius: 0 0 16px 16px;
+      background: linear-gradient(135deg, #d92877, #f36da2);
+    }
+
+    .envelope-heart {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      z-index: 3;
+      color: #fff5fa;
+      font-size: 3.2rem;
+      text-shadow: 0 0 22px rgba(255, 255, 255, 0.65);
+      transform: translate(-50%, -50%);
+      animation: sealPulse 1.7s ease-in-out infinite;
+    }
+
+    @keyframes sealPulse {
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.14);
+      }
+    }
+
+    .confess-card {
+      padding: 30px;
+    }
+
+    .confess-card h3 {
+      color: var(--pale-pink);
+      font-size: 1.65rem;
+    }
+
+    .confess-card p {
+      margin-top: 10px;
+      color: var(--muted-pink);
+      line-height: 1.7;
+    }
+
+    .letter-form {
+      margin-top: 22px;
+    }
+
+    .letter-form label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--soft-pink);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .field + .field {
+      margin-top: 15px;
+    }
+
+    .letter-form input,
+    .letter-form textarea {
+      width: 100%;
+      border: 1px solid rgba(255, 191, 218, 0.25);
+      border-radius: 15px;
+      outline: none;
+      color: var(--white-pink);
+      background: rgba(47, 2, 27, 0.45);
+      font: inherit;
+      transition:
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+    }
+
+    .letter-form input {
+      height: 46px;
+      padding: 0 14px;
+    }
+
+    .letter-form textarea {
+      min-height: 150px;
+      padding: 14px;
+      resize: vertical;
+    }
+
+    .letter-form input:focus,
+    .letter-form textarea:focus {
+      border-color: var(--hot-pink);
+      box-shadow: 0 0 0 4px rgba(255, 85, 159, 0.12);
+    }
+
+    .letter-count {
+      color: var(--muted-pink);
+      font-size: 0.75rem;
+    }
+
+    .letters-panel {
+      margin-top: 34px;
+    }
+
+    .letters-panel h3 {
+      margin-bottom: 14px;
+      color: var(--pale-pink);
+      font-size: 1.25rem;
+    }
+
+    .letters-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .letter-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 15px;
+      border: 1px solid rgba(255, 194, 220, 0.2);
+      border-radius: 16px;
+      background: rgba(255, 150, 195, 0.08);
+    }
+
+    .letter-item-info {
+      min-width: 0;
+    }
+
+    .letter-item-title {
+      overflow: hidden;
+      color: var(--white-pink);
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .letter-item-date {
+      margin-top: 4px;
+      color: var(--muted-pink);
+      font-size: 0.72rem;
+    }
+
+    .letter-item-actions {
+      display: flex;
+      flex-shrink: 0;
+      gap: 7px;
+    }
+
+    .mini-button {
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 200, 223, 0.25);
+      border-radius: 999px;
+      color: var(--pale-pink);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .empty-letters {
+      padding: 20px;
+      border: 1px dashed rgba(255, 191, 218, 0.3);
+      border-radius: 16px;
+      color: var(--muted-pink);
+      text-align: center;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      padding: 20px;
+      place-items: center;
+      background: rgba(25, 1, 15, 0.84);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      position: relative;
+      width: min(780px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 16px;
+      border: 1px solid rgba(255, 207, 228, 0.3);
+      border-radius: 28px;
+      background: rgba(91, 6, 49, 0.92);
+      box-shadow: 0 30px 110px rgba(18, 0, 11, 0.62);
+      transform: scale(0.94) translateY(15px);
+      transition: transform 220ms ease;
+    }
+
+    .modal.active .modal-content {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 3;
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid rgba(255, 225, 238, 0.42);
+      border-radius: 50%;
+      color: white;
+      background: rgba(80, 4, 43, 0.8);
+      cursor: pointer;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .modal-heart {
+      width: 100%;
+      aspect-ratio: 1 / 0.92;
+      object-fit: cover;
+      clip-path: polygon(
+        50% 92%,
+        9% 44%,
+        8% 30%,
+        14% 17%,
+        27% 10%,
+        39% 13%,
+        50% 28%,
+        61% 13%,
+        73% 10%,
+        86% 17%,
+        92% 30%,
+        91% 44%
+      );
+    }
+
+    .modal-caption {
+      padding: 16px 5px 3px;
+      color: white;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      font-weight: 900;
+      text-align: center;
+    }
+
+    /* กระดาษจดหมาย */
+    .paper {
+      position: relative;
+      padding: clamp(35px, 7vw, 70px);
+      overflow: hidden;
+      border-radius: 7px;
+      color: #6d183e;
+      background:
+        linear-gradient(
+          rgba(255, 255, 255, 0.4),
+          rgba(255, 255, 255, 0.4)
+        ),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0,
+          transparent 31px,
+          rgba(211, 73, 125, 0.15) 32px
+        ),
+        #fff4f8;
+      box-shadow:
+        0 25px 50px rgba(20, 0, 10, 0.35),
+        inset 0 0 35px rgba(255, 157, 195, 0.18);
+      transform: rotate(-0.5deg);
+    }
+
+    .paper::before {
+      position: absolute;
+      top: 18px;
+      left: 24px;
+      color: rgba(225, 44, 119, 0.35);
+      content: "♡";
+      font-size: 2rem;
+    }
+
+    .paper::after {
+      position: absolute;
+      right: 26px;
+      bottom: 20px;
+      color: rgba(225, 44, 119, 0.28);
+      content: "JAIDEE";
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.2em;
+    }
+
+    .paper h3 {
+      margin-bottom: 25px;
+      color: #be2269;
+      font-family: Georgia, serif;
+      font-size: clamp(1.7rem, 5vw, 2.6rem);
+      text-align: center;
+    }
+
+    .paper-meta {
+      margin-bottom: 22px;
+      color: #a74b73;
+      font-size: 0.78rem;
+      text-align: right;
+    }
+
+    .paper-message {
+      min-height: 170px;
+      white-space: pre-wrap;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      line-height: 2;
+    }
+
+    .paper-signature {
+      margin-top: 35px;
+      color: #be2269;
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      text-align: right;
+    }
+
+    .bottom-meta {
+      display: flex;
+      justify-content: space-between;
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 30px 0;
+      color: #d08cab;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffd0e5;
+      box-shadow: 0 0 12px #ff8fbe;
+      content: "";
+    }
+
+    @media (max-width: 800px) {
+      .navbar {
+        top: 12px;
+        width: calc(100% - 24px);
+      }
+
+      .nav-links {
+        gap: 2px;
+      }
+
+      .nav-link {
+        padding: 8px;
+        font-size: 0.72rem;
+      }
+
+      .nav-cta {
+        display: none;
+      }
+
+      .section {
+        width: calc(100% - 32px);
+        padding-top: 125px;
+      }
+
+      .luv-layout,
+      .confess-layout {
+        grid-template-columns: 1fr;
+        gap: 35px;
+      }
+
+      .hero-actions {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .hint {
+        display: none;
+      }
+
+      .confess-card {
+        padding: 20px;
+      }
+
+      .letter-item {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .bottom-meta {
+        width: calc(100% - 32px);
+        font-size: 0.6rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- พื้นหลังแบบ Layer ป้องกันสีดำระหว่างเปลี่ยนหน้า -->
+  <div class="background-layers" aria-hidden="true">
+    <div
+      class="background-layer background-home active"
+      data-background="home"
+    ></div>
+
+    <div
+      class="background-layer background-luv"
+      data-background="luv"
+    ></div>
+
+    <div
+      class="background-layer background-confess"
+      data-background="confess"
+    ></div>
+  </div>
+
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div class="pink-glow" aria-hidden="true"></div>
+
+  <!-- Canvas กราฟิก 3D -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- Navbar -->
+    <nav class="navbar" aria-label="เมนูหลัก">
+      <a class="brand" href="#home">
+        <span class="brand-mark"></span>
+        JAIDEE
+      </a>
+
+      <ul class="nav-links">
+        <li>
+          <a class="nav-link active" href="#home">Home</a>
+        </li>
+
+        <li>
+          <a class="nav-link" href="#luv">Luv</a>
+        </li>
+
+        <li>
+          <a class="nav-link" href="#confess">Confess</a>
+        </li>
+
+        <li>
+          <a class="nav-link nav-cta" href="#confess">
+            Write ♡
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- หน้า Home -->
+    <section
+      class="section scroll-section"
+      id="home"
+      data-theme="home"
+    >
+      <div class="hero-content">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Made with love / 2026
+        </div>
+
+        <h1>
+          <span class="gradient-text">I LOVE</span>
+          JAIDEE
+        </h1>
+
+        <p class="hero-description">
+          เว็บไซต์เล็ก ๆ ที่ทำขึ้นเพื่อเก็บความรัก ความทรงจำ
+          รูปภาพ และข้อความที่อยากบอกกับใครบางคน
+        </p>
+
+        <div class="hero-actions">
+          <button class="primary-button" id="goLuv" type="button">
+            ไปที่หน้า Luv
+            <span class="button-arrow">♡</span>
+          </button>
+
+          <button
+            class="secondary-button"
+            id="goConfess"
+            type="button"
+          >
+            เขียนคำสารภาพ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- หน้า Luv -->
+    <section
+      class="section scroll-section"
+      id="luv"
+      data-theme="luv"
+    >
+      <div class="luv-layout">
+        <div class="section-heading">
+          <p class="section-kicker">Memory 01 / Luv</p>
+
+          <h2>
+            รักใจดี<br />
+            ในรูปหัวใจ
+          </h2>
+
+          <p>
+            เพิ่มรูปที่อยากเก็บไว้ แล้วรูปจะถูกแสดงเป็นหัวใจ
+            รูปจะถูกเก็บไว้ในเบราว์เซอร์แม้รีเฟรชหรือปิดเว็บ
+          </p>
+        </div>
+
+        <div class="luv-card">
+          <label class="upload-box" for="luvFile">
+            <span class="upload-icon">＋</span>
+            <span id="uploadText">คลิกเพื่อเพิ่มรูป</span>
+            <small>รูปจะถูกเก็บไว้ในเครื่องนี้</small>
+          </label>
+
+          <input
+            id="luvFile"
+            type="file"
+            accept="image/*"
+            hidden
+          />
+
+          <div class="heart-frame" id="heartFrame" hidden>
+            <img
+              id="luvPreview"
+              class="luv-image"
+              alt="รูปภาพของ JAIDEE ในรูปหัวใจ"
+            />
+          </div>
+
+          <h2 class="luv-title">รักใจดี</h2>
+
+          <p class="luv-subtitle">
+            I LOVE JAIDEE ♡
+          </p>
+
+          <div class="luv-actions">
+            <button
+              class="luv-button"
+              id="openLuv"
+              type="button"
+              disabled
+            >
+              เปิดรูปหัวใจ ♡
+            </button>
+
+            <button
+              class="delete-button"
+              id="deleteLuv"
+              type="button"
+              disabled
+            >
+              ลบรูป
+            </button>
+          </div>
+
+          <p class="save-status" id="saveStatus">
+            ยังไม่มีรูปที่บันทึกไว้
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- หน้า Confess -->
+    <section
+      class="section scroll-section"
+      id="confess"
+      data-theme="confess"
+    >
+      <div class="confess-layout">
+        <div class="envelope-stage" aria-hidden="true">
+          <div class="envelope-glow"></div>
+
+          <div class="envelope">
+            <div class="envelope-heart">♡</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-heading">
+            <p class="section-kicker">Memory 02 / Confess</p>
+
+            <h2>
+              จดหมาย<br />
+              จากใจ
+            </h2>
+
+            <p>
+              เขียนสิ่งที่อยากบอกลงในจดหมาย แล้วเก็บเอาไว้เปิดอ่าน
+              เหมือนจดหมายรักเล็ก ๆ ที่มีเพียงเราสองคนเท่านั้นที่รู้
+            </p>
+          </div>
+
+          <div class="confess-card">
+            <h3>เขียนจดหมายให้ JAIDEE</h3>
+
+            <p>
+              ข้อความของคุณจะถูกบันทึกไว้ในเว็บไซต์นี้
+              และไม่หายไปเมื่อรีเฟรชหน้าเว็บ
+            </p>
+
+            <form class="letter-form" id="letterForm">
+              <div class="field">
+                <label for="letterTitle">หัวข้อจดหมาย</label>
+
+                <input
+                  id="letterTitle"
+                  type="text"
+                  maxlength="80"
+                  placeholder="เช่น ถึงคนใจดีของฉัน"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="letterMessage">
+                  ข้อความในจดหมาย
+                </label>
+
+                <textarea
+                  id="letterMessage"
+                  maxlength="3000"
+                  placeholder="เขียนสิ่งที่อยากบอกตรงนี้..."
+                  required
+                ></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button class="primary-button" type="submit">
+                  ผนึกจดหมาย ♡
+                </button>
+
+                <span class="letter-count" id="letterCount">
+                  0 / 3000
+                </span>
+              </div>
+            </form>
+          </div>
+
+          <div class="letters-panel">
+            <h3>จดหมายที่เก็บไว้</h3>
+            <div class="letters-list" id="lettersList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-meta">
+      <span>Made with Luv for JAIDEE</span>
+      <span class="status">Love online</span>
+    </footer>
+  </main>
+
+  <!-- Modal สำหรับรูป -->
+  <div
+    class="modal"
+    id="imageModal"
+    aria-hidden="true"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-content">
+      <button
+        class="modal-close"
+        data-close-modal="imageModal"
+        type="button"
+        aria-label="ปิดรูป"
+      >
+        ×
+      </button>
+
+      <img
+        id="modalImage"
+        class="modal-heart"
+        alt="รูปของ JAIDEE แบบหัวใจ"
+      />
+
+      <p class="modal-caption">รักใจดี ♡</p>
+    </div>
+  </div>
+
+  <!-- Modal สำหรับอ่านจดหมาย -->
+  <div
+    class="modal"
+    id="letterModal"
+    aria-hidden="true"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-content">
+      <button
+        class="modal-close"
+        data-close-modal="letterModal"
+        type="button"
+        aria-label="ปิดจดหมาย"
+      >
+        ×
+      </button>
+
+      <article class="paper">
+        <h3 id="paperTitle">จดหมายถึง JAIDEE</h3>
+        <p class="paper-meta" id="paperDate"></p>
+        <p class="paper-message" id="paperMessage"></p>
+
+        <p class="paper-signature">
+          ด้วยรัก ♡
+        </p>
+      </article>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ==================================================
+    // IndexedDB สำหรับเก็บรูปและจดหมายแบบถาวร
+    // ==================================================
+    const DB_NAME = "jaidee-love-db";
+    const DB_VERSION = 1;
+    const IMAGE_STORE = "image-store";
+    const LETTER_STORE = "letter-store";
+    const IMAGE_KEY = "jaidee-image";
+
+    let database = null;
+    let currentImageUrl = "";
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = () => {
+          const db = request.result;
+
+          if (!db.objectStoreNames.contains(IMAGE_STORE)) {
+            db.createObjectStore(IMAGE_STORE);
+          }
+
+          if (!db.objectStoreNames.contains(LETTER_STORE)) {
+            db.createObjectStore(LETTER_STORE, {
+              keyPath: "id",
+              autoIncrement: true
+            });
+          }
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function requestStore(storeName, mode, callback) {
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction(
+          storeName,
+          mode
+        );
+
+        const store = transaction.objectStore(storeName);
+        const request = callback(store);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    // ==================================================
+    // ระบบรูปภาพ
+    // ==================================================
+    const luvFile = document.querySelector("#luvFile");
+    const uploadText = document.querySelector("#uploadText");
+    const heartFrame = document.querySelector("#heartFrame");
+    const luvPreview = document.querySelector("#luvPreview");
+    const modalImage = document.querySelector("#modalImage");
+    const openLuvButton = document.querySelector("#openLuv");
+    const deleteLuvButton = document.querySelector("#deleteLuv");
+    const saveStatus = document.querySelector("#saveStatus");
+
+    function saveImage(file) {
+      return requestStore(
+        IMAGE_STORE,
+        "readwrite",
+        (store) => {
+          return store.put(
+            {
+              blob: file,
+              name: file.name,
+              savedAt: new Date().toISOString()
+            },
+            IMAGE_KEY
+          );
+        }
+      );
+    }
+
+    function getImage() {
+      return requestStore(
+        IMAGE_STORE,
+        "readonly",
+        (store) => store.get(IMAGE_KEY)
+      );
+    }
+
+    function removeImage() {
+      return requestStore(
+        IMAGE_STORE,
+        "readwrite",
+        (store) => store.delete(IMAGE_KEY)
+      );
+    }
+
+    function displayImage(record) {
+      if (!record || !record.blob) {
+        heartFrame.hidden = true;
+        openLuvButton.disabled = true;
+        deleteLuvButton.disabled = true;
+        uploadText.textContent = "คลิกเพื่อเพิ่มรูป";
+        saveStatus.textContent = "ยังไม่มีรูปที่บันทึกไว้";
+        return;
+      }
+
+      if (currentImageUrl) {
+        URL.revokeObjectURL(currentImageUrl);
+      }
+
+      currentImageUrl = URL.createObjectURL(record.blob);
+
+      luvPreview.src = currentImageUrl;
+      modalImage.src = currentImageUrl;
+
+      heartFrame.hidden = false;
+      openLuvButton.disabled = false;
+      deleteLuvButton.disabled = false;
+      uploadText.textContent = "เปลี่ยนรูปภาพ";
+      saveStatus.textContent = "บันทึกแล้ว: " + record.name;
+    }
+
+    luvFile.addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+
+      if (!file) {
+        return;
+      }
+
+      if (!file.type.startsWith("image/")) {
+        alert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+        luvFile.value = "";
+        return;
+      }
+
+      if (file.size > 25 * 1024 * 1024) {
+        alert("กรุณาเลือกรูปที่มีขนาดไม่เกิน 25 MB");
+        luvFile.value = "";
+        return;
+      }
+
+      try {
+        saveStatus.textContent = "กำลังบันทึกรูป...";
+        await saveImage(file);
+        displayImage(await getImage());
+        luvFile.value = "";
+      } catch (error) {
+        console.error(error);
+        saveStatus.textContent = "บันทึกรูปไม่สำเร็จ";
+      }
+    });
+
+    deleteLuvButton.addEventListener("click", async () => {
+      if (!confirm("ต้องการลบรูปนี้ออกจากเว็บไซต์ใช่ไหม?")) {
+        return;
+      }
+
+      try {
+        await removeImage();
+
+        if (currentImageUrl) {
+          URL.revokeObjectURL(currentImageUrl);
+          currentImageUrl = "";
+        }
+
+        luvPreview.removeAttribute("src");
+        modalImage.removeAttribute("src");
+        displayImage(null);
+        saveStatus.textContent = "ลบรูปเรียบร้อยแล้ว";
+      } catch (error) {
+        console.error(error);
+        saveStatus.textContent = "ลบรูปไม่สำเร็จ";
+      }
+    });
+
+    // ==================================================
+    // ระบบจดหมาย
+    // ==================================================
+    const letterForm = document.querySelector("#letterForm");
+    const letterTitle = document.querySelector("#letterTitle");
+    const letterMessage = document.querySelector("#letterMessage");
+    const letterCount = document.querySelector("#letterCount");
+    const lettersList = document.querySelector("#lettersList");
+
+    const paperTitle = document.querySelector("#paperTitle");
+    const paperDate = document.querySelector("#paperDate");
+    const paperMessage = document.querySelector("#paperMessage");
+
+    function saveLetter(letter) {
+      return requestStore(
+        LETTER_STORE,
+        "readwrite",
+        (store) => store.add(letter)
+      );
+    }
+
+    function getLetters() {
+      return requestStore(
+        LETTER_STORE,
+        "readonly",
+        (store) => store.getAll()
+      );
+    }
+
+    function removeLetter(id) {
+      return requestStore(
+        LETTER_STORE,
+        "readwrite",
+        (store) => store.delete(id)
+      );
+    }
+
+    function formatDate(timestamp) {
+      return new Intl.DateTimeFormat("th-TH", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(new Date(timestamp));
+    }
+
+    letterMessage.addEventListener("input", () => {
+      letterCount.textContent =
+        `${letterMessage.value.length} / 3000`;
+    });
+
+    async function renderLetters() {
+      const letters = await getLetters();
+
+      letters.sort((a, b) => b.createdAt - a.createdAt);
+      lettersList.innerHTML = "";
+
+      if (letters.length === 0) {
+        lettersList.innerHTML = `
+          <div class="empty-letters">
+            ยังไม่มีจดหมาย ลองเขียนฉบับแรกดูนะ ♡
+          </div>
+        `;
+        return;
+      }
+
+      letters.forEach((letter) => {
+        const item = document.createElement("div");
+        item.className = "letter-item";
+
+        const info = document.createElement("div");
+        info.className = "letter-item-info";
+
+        const title = document.createElement("div");
+        title.className = "letter-item-title";
+        title.textContent = letter.title;
+
+        const date = document.createElement("div");
+        date.className = "letter-item-date";
+        date.textContent = formatDate(letter.createdAt);
+
+        info.append(title, date);
+
+        const actions = document.createElement("div");
+        actions.className = "letter-item-actions";
+
+        const readButton = document.createElement("button");
+        readButton.className = "mini-button";
+        readButton.type = "button";
+        readButton.textContent = "เปิดอ่าน ♡";
+
+        readButton.addEventListener("click", () => {
+          paperTitle.textContent = letter.title;
+          paperDate.textContent =
+            "เขียนเมื่อ " + formatDate(letter.createdAt);
+          paperMessage.textContent = letter.message;
+
+          openModal(document.querySelector("#letterModal"));
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "mini-button";
+        deleteButton.type = "button";
+        deleteButton.textContent = "ลบ";
+
+        deleteButton.addEventListener("click", async () => {
+          if (!confirm("ต้องการลบจดหมายฉบับนี้ใช่ไหม?")) {
+            return;
+          }
+
+          await removeLetter(letter.id);
+          await renderLetters();
+        });
+
+        actions.append(readButton, deleteButton);
+        item.append(info, actions);
+        lettersList.appendChild(item);
+      });
+    }
+
+    letterForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const title = letterTitle.value.trim();
+      const message = letterMessage.value.trim();
+
+      if (!title || !message) {
+        alert("กรุณาใส่หัวข้อและข้อความก่อนผนึกจดหมาย");
+        return;
+      }
+
+      try {
+        await saveLetter({
+          title,
+          message,
+          createdAt: Date.now()
+        });
+
+        letterForm.reset();
+        letterCount.textContent = "0 / 3000";
+        await renderLetters();
+
+        alert("ผนึกจดหมายเก็บไว้แล้ว ♡");
+      } catch (error) {
+        console.error(error);
+        alert("บันทึกจดหมายไม่สำเร็จ");
+      }
+    });
+
+    // ==================================================
+    // ระบบ Modal
+    // ==================================================
+    const imageModal = document.querySelector("#imageModal");
+    const letterModal = document.querySelector("#letterModal");
+
+    function openModal(modal) {
+      modal.classList.add("active");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+    }
+
+    function closeModal(modal) {
+      modal.classList.remove("active");
+      modal.setAttribute("aria-hidden", "true");
+
+      if (!document.querySelector(".modal.active")) {
+        document.body.classList.remove("modal-open");
+      }
+    }
+
+    openLuvButton.addEventListener("click", () => {
+      if (currentImageUrl) {
+        openModal(imageModal);
+      }
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const modal = document.querySelector(
+          "#" + button.dataset.closeModal
+        );
+
+        closeModal(modal);
+      });
+    });
+
+    document.querySelectorAll(".modal").forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          closeModal(modal);
+        }
+      });
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        document.querySelectorAll(".modal.active").forEach(closeModal);
+      }
+    });
+
+    // ==================================================
+    // ปุ่มนำทาง
+    // ==================================================
+    function scrollToSection(id) {
+      document.querySelector(id)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }
+
+    document.querySelector("#goLuv").addEventListener("click", () => {
+      scrollToSection("#luv");
+    });
+
+    document.querySelector("#goConfess").addEventListener("click", () => {
+      scrollToSection("#confess");
+
+      setTimeout(() => {
+        letterTitle.focus();
+      }, 700);
+    });
+
+    document.querySelectorAll(".nav-link").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        const href = link.getAttribute("href");
+
+        if (!href || !href.startsWith("#")) {
+          return;
+        }
+
+        event.preventDefault();
+        scrollToSection(href);
+      });
+    });
+
+    // ==================================================
+    // เปลี่ยนพื้นหลังตามหน้าแบบ Smooth
+    // ==================================================
+    let activeTheme = "home";
+
+    function changeTheme(theme) {
+      if (!theme || theme === activeTheme) {
+        return;
+      }
+
+      activeTheme = theme;
+
+      document
+        .querySelectorAll(".background-layer")
+        .forEach((layer) => {
+          layer.classList.toggle(
+            "active",
+            layer.dataset.background === theme
+          );
+        });
+    }
+
+    // ==================================================
+    // สร้างฉาก Three.js
+    // ==================================================
+    const canvas = document.querySelector("#scene");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+
+    camera.position.set(0, 0, 8.5);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance"
+    });
+
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, 2)
+    );
+
+    renderer.setSize(
+      window.innerWidth,
+      window.innerHeight
+    );
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    scene.add(new THREE.AmbientLight(0xff9ec7, 1.8));
+
+    const pinkLight = new THREE.PointLight(
+      0xff559e,
+      110,
+      22,
+      2
+    );
+
+    pinkLight.position.set(3.5, 3.5, 5);
+    scene.add(pinkLight);
+
+    const paleLight = new THREE.PointLight(
+      0xffc7df,
+      90,
+      19,
+      2
+    );
+
+    paleLight.position.set(-4, -2, 3);
+    scene.add(paleLight);
+
+    const deepLight = new THREE.PointLight(
+      0x9c0a55,
+      80,
+      17,
+      2
+    );
+
+    deepLight.position.set(0, -4, -2);
+    scene.add(deepLight);
+
+    // แบ่งกราฟิกเป็น 3 กลุ่มตามแต่ละหน้า
+    const sceneGroups = {
+      home: new THREE.Group(),
+      luv: new THREE.Group(),
+      confess: new THREE.Group()
+    };
+
+    scene.add(
+      sceneGroups.home,
+      sceneGroups.luv,
+      sceneGroups.confess
+    );
+
+    // ==================================================
+    // ฟังก์ชันสร้างหัวใจ 3D
+    // ==================================================
+    function createHeartGeometry(depth = 0.42) {
+      const shape = new THREE.Shape();
+
+      shape.moveTo(0, -1.05);
+
+      shape.bezierCurveTo(
+        -0.95,
+        -0.35,
+        -1.3,
+        0.35,
+        -0.68,
+        0.86
+      );
+
+      shape.bezierCurveTo(
+        -0.25,
+        1.23,
+        0.05,
+        0.98,
+        0,
+        0.62
+      );
+
+      shape.bezierCurveTo(
+        -0.05,
+        0.98,
+        0.25,
+        1.23,
+        0.68,
+        0.86
+      );
+
+      shape.bezierCurveTo(
+        1.3,
+        0.35,
+        0.95,
+        -0.35,
+        0,
+        -1.05
+      );
+
+      return new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSegments: 5,
+        steps: 2,
+        bevelSize: 0.08,
+        bevelThickness: 0.08,
+        curveSegments: 24
+      });
+    }
+
+    // ==================================================
+    // กราฟิกหน้า Home: หัวใจ 3D สองดวงไขว้กัน
+    // ==================================================
+    const homeGroup = sceneGroups.home;
+    const homeHeartGeometry = createHeartGeometry();
+
+    const homeMaterialPink =
+      new THREE.MeshPhysicalMaterial({
+        color: 0xff438f,
+        metalness: 0.22,
+        roughness: 0.16,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        sheen: 0.45,
+        sheenColor: new THREE.Color(0xffb7d6),
+        transparent: true
+      });
+
+    const homeMaterialLight =
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffb2d2,
+        metalness: 0.18,
+        roughness: 0.14,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xffeef6),
+        transparent: true
+      });
+
+    const homeHeartA = new THREE.Mesh(
+      homeHeartGeometry,
+      homeMaterialPink
+    );
+
+    const homeHeartB = new THREE.Mesh(
+      homeHeartGeometry.clone(),
+      homeMaterialLight
+    );
+
+    homeHeartA.position.set(0.65, 0.12, 0);
+    homeHeartA.rotation.set(0.1, 0.25, -0.45);
+    homeHeartA.scale.setScalar(1.42);
+
+    homeHeartB.position.set(-0.65, -0.16, -0.35);
+    homeHeartB.rotation.set(-0.12, -0.32, 0.45);
+    homeHeartB.scale.setScalar(1.12);
+
+    homeGroup.add(homeHeartA, homeHeartB);
+
+    const homeOrbit = new THREE.Mesh(
+      new THREE.TorusGeometry(2.2, 0.012, 10, 160),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb3d5,
+        transparent: true,
+        opacity: 0.33
+      })
+    );
+
+    homeOrbit.rotation.x = Math.PI * 0.48;
+    homeOrbit.rotation.y = Math.PI * 0.15;
+    homeGroup.add(homeOrbit);
+
+    // ==================================================
+    // กราฟิกหน้า Luv: Torus Knot
+    // ==================================================
+    const luvGroup = sceneGroups.luv;
+
+    const luvKnot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(
+        1.45,
+        0.42,
+        180,
+        42,
+        2,
+        3
+      ),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf05a9b,
+        metalness: 0.35,
+        roughness: 0.12,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        iridescence: 0.45,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xffc7df),
+        transparent: true
+      })
+    );
+
+    luvKnot.scale.setScalar(1.05);
+    luvGroup.add(luvKnot);
+
+    const luvRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.25, 0.016, 12, 160),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd0e4,
+        transparent: true,
+        opacity: 0.42
+      })
+    );
+
+    luvRing.rotation.x = Math.PI * 0.45;
+    luvRing.rotation.z = Math.PI * 0.2;
+    luvGroup.add(luvRing);
+
+    const luvMiniHeart = new THREE.Mesh(
+      createHeartGeometry(0.16),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xff8fbd,
+        metalness: 0.2,
+        roughness: 0.16,
+        clearcoat: 1,
+        transparent: true
+      })
+    );
+
+    luvMiniHeart.scale.setScalar(0.38);
+    luvGroup.add(luvMiniHeart);
+
+    // ==================================================
+    // กราฟิกหน้า Confess: ซองจดหมาย 3D
+    // ==================================================
+    const confessGroup = sceneGroups.confess;
+
+    const envelopeBody = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 2.15, 0.18),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf17eac,
+        metalness: 0.08,
+        roughness: 0.2,
+        clearcoat: 1,
+        transparent: true
+      })
+    );
+
+    confessGroup.add(envelopeBody);
+
+    const confessHeart = new THREE.Mesh(
+      createHeartGeometry(0.15),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffd6e8,
+        metalness: 0.12,
+        roughness: 0.18,
+        clearcoat: 1,
+        transparent: true
+      })
+    );
+
+    confessHeart.scale.setScalar(0.42);
+    confessHeart.position.set(0, -0.05, 0.24);
+    confessGroup.add(confessHeart);
+
+    const envelopeLineMaterial =
+      new THREE.LineBasicMaterial({
+        color: 0xffd5e7,
+        transparent: true,
+        opacity: 0.65
+      });
+
+    const envelopeLineGeometry =
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-1.52, 0.95, 0.2),
+        new THREE.Vector3(0, -0.05, 0.2),
+        new THREE.Vector3(1.52, 0.95, 0.2),
+        new THREE.Vector3(0, -0.05, 0.2),
+        new THREE.Vector3(-1.52, -0.95, 0.2),
+        new THREE.Vector3(1.52, -0.95, 0.2)
+      ]);
+
+    confessGroup.add(
+      new THREE.Line(
+        envelopeLineGeometry,
+        envelopeLineMaterial
+      )
+    );
+
+    confessGroup.rotation.z = -0.08;
+
+    // ==================================================
+    // อนุภาคพื้นหลัง
+    // ==================================================
+    const particleCount = 1300;
+    const particlePositions = new Float32Array(
+      particleCount * 3
+    );
+
+    for (let i = 0; i < particleCount; i++) {
+      const index = i * 3;
+
+      particlePositions[index] =
+        THREE.MathUtils.randFloatSpread(15);
+
+      particlePositions[index + 1] =
+        THREE.MathUtils.randFloatSpread(10);
+
+      particlePositions[index + 2] =
+        THREE.MathUtils.randFloat(-4, 3);
+    }
+
+    const particleGeometry = new THREE.BufferGeometry();
+
+    particleGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(particlePositions, 3)
+    );
+
+    const particleMaterial = new THREE.PointsMaterial({
+      color: 0xffc6df,
+      size: 0.035,
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const particles = new THREE.Points(
+      particleGeometry,
+      particleMaterial
+    );
+
+    scene.add(particles);
+
+    // ==================================================
+    // เปลี่ยน Opacity ของกราฟิกแบบ Smooth
+    // ==================================================
+    const sceneOpacity = {
+      home: 1,
+      luv: 0,
+      confess: 0
+    };
+
+    const sceneTargets = {
+      home: 1,
+      luv: 0,
+      confess: 0
+    };
+
+    function setGroupOpacity(group, opacity) {
+      group.traverse((object) => {
+        if (!object.material) {
+          return;
+        }
+
+        const materials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+
+        materials.forEach((material) => {
+          material.transparent = true;
+          material.opacity = opacity;
+          material.depthWrite = opacity > 0.5;
+        });
+      });
+    }
+
+    function changeScene(sceneName) {
+      if (!sceneTargets.hasOwnProperty(sceneName)) {
+        return;
+      }
+
+      Object.keys(sceneTargets).forEach((name) => {
+        sceneTargets[name] = name === sceneName ? 1 : 0;
+      });
+    }
+
+    setGroupOpacity(sceneGroups.home, 1);
+    setGroupOpacity(sceneGroups.luv, 0);
+    setGroupOpacity(sceneGroups.confess, 0);
+
+    // ==================================================
+    // Scroll Observer เปลี่ยนหน้าและกราฟิก
+    // ==================================================
+    const sections = document.querySelectorAll(
+      ".scroll-section"
+    );
+
+    const navLinks = document.querySelectorAll(
+      ".nav-link"
+    );
+
+    const themeObserver = new IntersectionObserver(
+      (entries) => {
+        const visibleEntry = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) =>
+              b.intersectionRatio - a.intersectionRatio
+          )[0];
+
+        if (!visibleEntry) {
+          return;
+        }
+
+        const section = visibleEntry.target;
+        const theme = section.dataset.theme;
+
+        changeTheme(theme);
+        changeScene(theme);
+
+        navLinks.forEach((link) => {
+          link.classList.toggle(
+            "active",
+            link.getAttribute("href") ===
+              "#" + section.id
+          );
+        });
+      },
+      {
+        threshold: [0.35, 0.6],
+        rootMargin: "-15% 0px -30% 0px"
+      }
+    );
+
+    sections.forEach((section) => {
+      themeObserver.observe(section);
+    });
+
+    // ==================================================
+    // เมาส์และ Animation 3D
+    // ==================================================
+    const pointer = new THREE.Vector2(0, 0);
+    const smoothPointer = new THREE.Vector2(0, 0);
+
+    function updatePointer(clientX, clientY) {
+      pointer.x = (clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    }
+
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        updatePointer(event.clientX, event.clientY);
+      },
+      { passive: true }
+    );
+
+    const clock = new THREE.Clock();
+    let scrollProgress = 0;
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        const maxScroll =
+          document.documentElement.scrollHeight -
+          window.innerHeight;
+
+        scrollProgress =
+          maxScroll > 0
+            ? window.scrollY / maxScroll
+            : 0;
+      },
+      { passive: true }
+    );
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsed = clock.getElapsedTime();
+
+      smoothPointer.lerp(pointer, 0.055);
+
+      // Fade กราฟิกแต่ละหน้าพร้อมกัน
+      Object.keys(sceneOpacity).forEach((name) => {
+        sceneOpacity[name] = THREE.MathUtils.lerp(
+          sceneOpacity[name],
+          sceneTargets[name],
+          0.055
+        );
+
+        setGroupOpacity(
+          sceneGroups[name],
+          sceneOpacity[name]
+        );
+      });
+
+      // หัวใจหน้า Home
+      homeGroup.rotation.x = THREE.MathUtils.lerp(
+        homeGroup.rotation.x,
+        smoothPointer.y * 0.32 + scrollProgress * 0.45,
+        0.035
+      );
+
+      homeGroup.rotation.y = THREE.MathUtils.lerp(
+        homeGroup.rotation.y,
+        smoothPointer.x * 0.55 + scrollProgress * 0.7,
+        0.035
+      );
+
+      homeGroup.position.y =
+        Math.sin(elapsed * 0.7) * 0.16;
+
+      homeHeartA.rotation.z += 0.0017;
+      homeHeartB.rotation.z -= 0.00125;
+      homeOrbit.rotation.z += 0.0018;
+
+      // Torus Knot หน้า Luv
+      luvGroup.rotation.x = THREE.MathUtils.lerp(
+        luvGroup.rotation.x,
+        smoothPointer.y * 0.45,
+        0.04
+      );
+
+      luvGroup.rotation.y = THREE.MathUtils.lerp(
+        luvGroup.rotation.y,
+        smoothPointer.x * 0.7 + scrollProgress * 0.35,
+        0.04
+      );
+
+      luvKnot.rotation.x += 0.003;
+      luvKnot.rotation.y += 0.005;
+      luvRing.rotation.z += 0.002;
+
+      const orbitAngle = elapsed * 0.8;
+
+      luvMiniHeart.position.x =
+        Math.cos(orbitAngle) * 2.25;
+
+      luvMiniHeart.position.y =
+        Math.sin(orbitAngle) * 1.2;
+
+      luvMiniHeart.position.z =
+        Math.sin(orbitAngle) * 0.7;
+
+      // ซองจดหมายหน้า Confess
+      confessGroup.rotation.x = THREE.MathUtils.lerp(
+        confessGroup.rotation.x,
+        smoothPointer.y * 0.25 + scrollProgress * 0.28,
+        0.04
+      );
+
+      confessGroup.rotation.y = THREE.MathUtils.lerp(
+        confessGroup.rotation.y,
+        smoothPointer.x * 0.45,
+        0.04
+      );
+
+      confessGroup.position.y =
+        Math.sin(elapsed * 0.9) * 0.14;
+
+      confessGroup.rotation.z =
+        -0.08 + Math.sin(elapsed * 0.5) * 0.04;
+
+      confessHeart.rotation.z += 0.005;
+
+      // อนุภาคเคลื่อนไหวตาม Scroll
+      particles.rotation.y = THREE.MathUtils.lerp(
+        particles.rotation.y,
+        elapsed * 0.012 + scrollProgress * 0.7,
+        0.035
+      );
+
+      particles.rotation.x = THREE.MathUtils.lerp(
+        particles.rotation.x,
+        Math.sin(elapsed * 0.16) * 0.08 +
+          scrollProgress * 0.25,
+        0.035
+      );
+
+      pinkLight.position.x =
+        3.5 + Math.sin(elapsed * 0.6) * 1.3;
+
+      pinkLight.position.y =
+        3.2 + Math.cos(elapsed * 0.45) * 0.9;
+
+      paleLight.position.x =
+        -4 + Math.cos(elapsed * 0.4) * 1.4;
+
+      paleLight.position.y =
+        -2 + Math.sin(elapsed * 0.7) * 0.8;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // รองรับการปรับขนาดหน้าจอ
+    window.addEventListener("resize", () => {
+      camera.aspect =
+        window.innerWidth / window.innerHeight;
+
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, 2)
+      );
+
+      renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+      );
+    });
+
+    // ==================================================
+    // เริ่มต้นระบบและโหลดข้อมูลเดิม
+    // ==================================================
+    async function initializeApp() {
+      try {
+        database = await openDatabase();
+
+        displayImage(await getImage());
+        await renderLetters();
+      } catch (error) {
+        console.error(error);
+        saveStatus.textContent =
+          "ไม่สามารถเปิดพื้นที่จัดเก็บข้อมูลได้";
+      }
+    }
+
+    initializeApp();
+
+    window.addEventListener("beforeunload", () => {
+      if (currentImageUrl) {
+        URL.revokeObjectURL(currentImageUrl);
+      }
+    });
+  </script>
+</body>
+</html>
